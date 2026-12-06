@@ -76,12 +76,12 @@ fun parseVariables(value: String): Iterator<Atom> =
     sequence {
         var cursor: Int = 0
         for (match in posixVariable.finditer(value)) {
-            val unpackstart: List<Int> = match.span(0)
-            if (unpackstart.size != 2) {
+            val unpackStart: List<Int> = match.span(0)
+            if (unpackStart.size != 2) {
                 throw IllegalArgumentException("Expected 2 values to unpack")
             }
-            val start: Int = unpackstart[0]
-            val end: Int = unpackstart[1]
+            val start: Int = unpackStart[0]
+            val end: Int = unpackStart[1]
             val name: String? = match["name"]
             val default: String? = match["default"]
             if (start > cursor) {

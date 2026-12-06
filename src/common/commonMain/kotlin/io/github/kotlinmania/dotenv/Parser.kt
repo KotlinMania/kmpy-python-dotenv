@@ -140,28 +140,28 @@ fun parseKey(reader: Reader): String? {
     if (char == "#") {
         return null
     } else if (char == "'") {
-        val unpackkey: List<String> = reader.readRegex(singleQuotedKey)
-        if (unpackkey.size != 1) {
+        val unpackKey: List<String> = reader.readRegex(singleQuotedKey)
+        if (unpackKey.size != 1) {
             throw IllegalArgumentException("Expected 1 values to unpack")
         }
-        key = unpackkey[0]
+        key = unpackKey[0]
     } else {
-        val unpackkey: List<String> = reader.readRegex(unquotedKey)
-        if (unpackkey.size != 1) {
+        val unpackKey: List<String> = reader.readRegex(unquotedKey)
+        if (unpackKey.size != 1) {
             throw IllegalArgumentException("Expected 1 values to unpack")
         }
-        key = unpackkey[0]
+        key = unpackKey[0]
     }
     return key
 }
 
 // py name: parse_unquoted_value
 fun parseUnquotedValue(reader: Reader): String {
-    val unpackpart: List<String> = reader.readRegex(unquotedValue)
-    if (unpackpart.size != 1) {
+    val unpackPart: List<String> = reader.readRegex(unquotedValue)
+    if (unpackPart.size != 1) {
         throw IllegalArgumentException("Expected 1 values to unpack")
     }
-    val part: String = unpackpart[0]
+    val part: String = unpackPart[0]
     return PyRegex.sub("\\s+#.*", "", part).trimEnd()
 }
 
@@ -169,18 +169,18 @@ fun parseUnquotedValue(reader: Reader): String {
 fun parseValue(reader: Reader): String {
     val char: String = reader.peek(1)
     if (char == "'") {
-        val unpackvalue: List<String> = reader.readRegex(singleQuotedValue)
-        if (unpackvalue.size != 1) {
+        val unpackValue: List<String> = reader.readRegex(singleQuotedValue)
+        if (unpackValue.size != 1) {
             throw IllegalArgumentException("Expected 1 values to unpack")
         }
-        val value: String = unpackvalue[0]
+        val value: String = unpackValue[0]
         return decodeEscapes(singleQuoteEscapes, value)
     } else if (char == "\"") {
-        val unpackvalue: List<String> = reader.readRegex(doubleQuotedValue)
-        if (unpackvalue.size != 1) {
+        val unpackValue: List<String> = reader.readRegex(doubleQuotedValue)
+        if (unpackValue.size != 1) {
             throw IllegalArgumentException("Expected 1 values to unpack")
         }
-        val value: String = unpackvalue[0]
+        val value: String = unpackValue[0]
         return decodeEscapes(doubleQuoteEscapes, value)
     } else if (char in listOf("", "\n", "\r")) {
         return ""
