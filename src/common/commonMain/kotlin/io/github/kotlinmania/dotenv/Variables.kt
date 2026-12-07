@@ -65,9 +65,9 @@ class Variable(
     override fun hashCode(): Int = listOf(this::class, name, default).hashCode()
 
     override fun resolve(env: Map<String, String?>): String {
-        val default: String = (if (default != null) checkNotNull(default) else "")
+        val default: String = default.orEmpty()
         val result: String? = (if (env.containsKey(name)) env[name] else default)
-        return (if (result != null) result else "")
+        return result.orEmpty()
     }
 }
 

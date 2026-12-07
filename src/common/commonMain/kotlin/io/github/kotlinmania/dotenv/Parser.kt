@@ -102,10 +102,18 @@ class Reader(
     // py name: get_marked
     fun getMarked(): Original = Original(string = string.substring(mark.chars, position.chars), line = mark.line)
 
-    fun peek(count: Int): String = string.let { strVal -> val startIdx = (position.chars).coerceIn(0, strVal.length); strVal.substring(startIdx, (position.chars + count).coerceIn(startIdx, strVal.length)) }
+    fun peek(count: Int): String =
+        string.let { strVal ->
+            val startIdx = (position.chars).coerceIn(0, strVal.length)
+            strVal.substring(startIdx, (position.chars + count).coerceIn(startIdx, strVal.length))
+        }
 
     fun read(count: Int): String {
-        val result: String = string.let { strVal -> val startIdx = (position.chars).coerceIn(0, strVal.length); strVal.substring(startIdx, (position.chars + count).coerceIn(startIdx, strVal.length)) }
+        val result: String =
+            string.let { strVal ->
+                val startIdx = (position.chars).coerceIn(0, strVal.length)
+                strVal.substring(startIdx, (position.chars + count).coerceIn(startIdx, strVal.length))
+            }
         if (result.length < count) {
             throw Error("read: End of string")
         }
@@ -126,9 +134,7 @@ class Reader(
 
 // py name: decode_escapes
 fun decodeEscapes(regex: PyPattern, string: String): String {
-    fun decodeMatch(match: PyRegexMatch): String {
-        return PyCodecs.decode(checkNotNull(match.group(0)), "unicode-escape")
-    }
+    fun decodeMatch(match: PyRegexMatch): String = PyCodecs.decode(checkNotNull(match.group(0)), "unicode-escape")
     return regex.sub(::decodeMatch, string)
     // type: ignore
 }
