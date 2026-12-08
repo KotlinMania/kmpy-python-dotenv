@@ -8,7 +8,7 @@ import io.github.kotlinmania.kmpy.lang.PyRegex
 import io.github.kotlinmania.kmpy.lang.pyStrLen
 import io.github.kotlinmania.kmpy.lang.pyStrSlice
 
-private val posixVariable: PyPattern = PyRegex.compile("\n    \\\$\\{\n        (?P<name>[^\\}:]*)\n        (?::-\n            (?P<default>[^\\}]*)\n        )?\n    \\}\n    ", PyRegex.VERBOSE)
+private val kmPosixVariable: PyPattern = PyRegex.compile("\n    \\\$\\{\n        (?P<name>[^\\}:]*)\n        (?::-\n            (?P<default>[^\\}]*)\n        )?\n    \\}\n    ", PyRegex.VERBOSE)
 
 abstract class Atom {
     abstract fun resolve(env: Map<String, String?>): String
@@ -77,7 +77,7 @@ class Variable(
 fun parseVariables(value: String): Iterator<Atom> =
     sequence {
         var cursor: Int = 0
-        for (match in posixVariable.finditer(value)) {
+        for (match in kmPosixVariable.finditer(value)) {
             val unpackStart: List<Int> = match.span(0)
             if (unpackStart.size != 2) {
                 throw IllegalArgumentException("Expected 2 values to unpack")

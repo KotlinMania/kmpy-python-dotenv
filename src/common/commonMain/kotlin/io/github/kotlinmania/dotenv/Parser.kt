@@ -15,37 +15,37 @@ import io.github.kotlinmania.kmpy.lang.pyStrSlice
 // py parameter: extra_flags -> extraFlags
 fun makeRegex(string: String, extraFlags: Int = 0): PyPattern = PyRegex.compile(string, (PyRegex.UNICODE or extraFlags))
 
-private val newline: PyPattern = makeRegex("(\\r\\n|\\n|\\r)")
+private val kmNewline: PyPattern = makeRegex("(\\r\\n|\\n|\\r)")
 
-private val multilineWhitespace: PyPattern = makeRegex("\\s*", extraFlags = PyRegex.MULTILINE)
+private val kmMultilineWhitespace: PyPattern = makeRegex("\\s*", extraFlags = PyRegex.MULTILINE)
 
-private val whitespace: PyPattern = makeRegex("[^\\S\\r\\n]*")
+private val kmWhitespace: PyPattern = makeRegex("[^\\S\\r\\n]*")
 
-private val export: PyPattern = makeRegex("(?:export[^\\S\\r\\n]+)?")
+private val kmExport: PyPattern = makeRegex("(?:export[^\\S\\r\\n]+)?")
 
-private val singleQuotedKey: PyPattern = makeRegex("'([^']+)'")
+private val kmSingleQuotedKey: PyPattern = makeRegex("'([^']+)'")
 
-private val unquotedKey: PyPattern = makeRegex("([^=\\#\\s]+)")
+private val kmUnquotedKey: PyPattern = makeRegex("([^=\\#\\s]+)")
 
-private val equalSign: PyPattern = makeRegex("(=[^\\S\\r\\n]*)")
+private val kmEqualSign: PyPattern = makeRegex("(=[^\\S\\r\\n]*)")
 
 // A backslash always escapes the character after it, so that an escaped
 // backslash (`\\`) is not mistaken for the start of an escaped quote.
-private val singleQuotedValue: PyPattern = makeRegex("'((?:\\\\.|[^'\\\\])*)'", extraFlags = PyRegex.DOTALL)
+private val kmSingleQuotedValue: PyPattern = makeRegex("'((?:\\\\.|[^'\\\\])*)'", extraFlags = PyRegex.DOTALL)
 
-private val doubleQuotedValue: PyPattern = makeRegex("\"((?:\\\\.|[^\"\\\\])*)\"", extraFlags = PyRegex.DOTALL)
+private val kmDoubleQuotedValue: PyPattern = makeRegex("\"((?:\\\\.|[^\"\\\\])*)\"", extraFlags = PyRegex.DOTALL)
 
-private val unquotedValue: PyPattern = makeRegex("([^\\r\\n]*)")
+private val kmUnquotedValue: PyPattern = makeRegex("([^\\r\\n]*)")
 
-private val comment: PyPattern = makeRegex("(?:[^\\S\\r\\n]*#[^\\r\\n]*)?")
+private val kmComment: PyPattern = makeRegex("(?:[^\\S\\r\\n]*#[^\\r\\n]*)?")
 
-private val endOfLine: PyPattern = makeRegex("[^\\S\\r\\n]*(?:\\r\\n|\\n|\\r|\$)")
+private val kmEndOfLine: PyPattern = makeRegex("[^\\S\\r\\n]*(?:\\r\\n|\\n|\\r|\$)")
 
-private val restOfLine: PyPattern = makeRegex("[^\\r\\n]*(?:\\r|\\n|\\r\\n)?")
+private val kmRestOfLine: PyPattern = makeRegex("[^\\r\\n]*(?:\\r|\\n|\\r\\n)?")
 
-private val doubleQuoteEscapes: PyPattern = makeRegex("\\\\[\\\\'\\\"abfnrtv]")
+private val kmDoubleQuoteEscapes: PyPattern = makeRegex("\\\\[\\\\'\\\"abfnrtv]")
 
-private val singleQuoteEscapes: PyPattern = makeRegex("\\\\[\\\\']")
+private val kmSingleQuoteEscapes: PyPattern = makeRegex("\\\\[\\\\']")
 
 data class Original(
     val string: String,
@@ -73,7 +73,7 @@ class Position(
 
     fun advance(string: String) {
         chars += pyStrLen(string)
-        line += PyRegex.findall(newline, string).size
+        line += PyRegex.findall(kmNewline, string).size
     }
 
     companion object {
@@ -140,13 +140,13 @@ fun parseKey(reader: Reader): String? {
     if (char == "#") {
         return null
     } else if (char == "'") {
-        val unpackKey: List<String> = reader.readRegex(singleQuotedKey)
+        val unpackKey: List<String> = reader.readRegex(kmSingleQuotedKey)
         if (unpackKey.size != 1) {
             throw IllegalArgumentException("Expected 1 values to unpack")
         }
         key = unpackKey[0]
     } else {
-        val unpackKey: List<String> = reader.readRegex(unquotedKey)
+        val unpackKey: List<String> = reader.readRegex(kmUnquotedKey)
         if (unpackKey.size != 1) {
             throw IllegalArgumentException("Expected 1 values to unpack")
         }
@@ -157,7 +157,7 @@ fun parseKey(reader: Reader): String? {
 
 // py name: parse_unquoted_value
 fun parseUnquotedValue(reader: Reader): String {
-    val unpackPart: List<String> = reader.readRegex(unquotedValue)
+    val unpackPart: List<String> = reader.readRegex(kmUnquotedValue)
     if (unpackPart.size != 1) {
         throw IllegalArgumentException("Expected 1 values to unpack")
     }
@@ -169,19 +169,19 @@ fun parseUnquotedValue(reader: Reader): String {
 fun parseValue(reader: Reader): String {
     val char: String = reader.peek(1)
     if (char == "'") {
-        val unpackValue: List<String> = reader.readRegex(singleQuotedValue)
+        val unpackValue: List<String> = reader.readRegex(kmSingleQuotedValue)
         if (unpackValue.size != 1) {
             throw IllegalArgumentException("Expected 1 values to unpack")
         }
         val value: String = unpackValue[0]
-        return decodeEscapes(singleQuoteEscapes, value)
+        return decodeEscapes(kmSingleQuoteEscapes, value)
     } else if (char == "\"") {
-        val unpackValue: List<String> = reader.readRegex(doubleQuotedValue)
+        val unpackValue: List<String> = reader.readRegex(kmDoubleQuotedValue)
         if (unpackValue.size != 1) {
             throw IllegalArgumentException("Expected 1 values to unpack")
         }
         val value: String = unpackValue[0]
-        return decodeEscapes(doubleQuoteEscapes, value)
+        return decodeEscapes(kmDoubleQuoteEscapes, value)
     } else if (char in listOf("", "\n", "\r")) {
         return ""
     } else {
@@ -193,16 +193,16 @@ fun parseValue(reader: Reader): String {
 fun parseBinding(reader: Reader): Binding {
     reader.setMark()
     try {
-        reader.readRegex(multilineWhitespace)
+        reader.readRegex(kmMultilineWhitespace)
         if (!(reader.hasNext())) {
             return Binding(key = null, value = null, original = reader.getMarked(), error = false)
         }
-        reader.readRegex(export)
+        reader.readRegex(kmExport)
         val key: String? = parseKey(reader)
-        reader.readRegex(whitespace)
+        reader.readRegex(kmWhitespace)
         var value: String? = null
         if (reader.peek(1) == "=") {
-            val unpackEqualSign: List<String> = reader.readRegex(equalSign)
+            val unpackEqualSign: List<String> = reader.readRegex(kmEqualSign)
             if (unpackEqualSign.size != 1) {
                 throw IllegalArgumentException("Expected 1 values to unpack")
             }
@@ -215,11 +215,11 @@ fun parseBinding(reader: Reader): Binding {
         } else {
             value = null
         }
-        reader.readRegex(comment)
-        reader.readRegex(endOfLine)
+        reader.readRegex(kmComment)
+        reader.readRegex(kmEndOfLine)
         return Binding(key = key, value = value, original = reader.getMarked(), error = false)
     } catch (_: Error) {
-        reader.readRegex(restOfLine)
+        reader.readRegex(kmRestOfLine)
         return Binding(key = null, value = null, original = reader.getMarked(), error = true)
     }
     // If there is whitespace after `=` and the value starts with `#`,
