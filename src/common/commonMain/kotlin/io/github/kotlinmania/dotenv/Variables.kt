@@ -5,6 +5,8 @@ package io.github.kotlinmania.dotenv
 
 import io.github.kotlinmania.kmpy.lang.PyPattern
 import io.github.kotlinmania.kmpy.lang.PyRegex
+import io.github.kotlinmania.kmpy.lang.pyStrLen
+import io.github.kotlinmania.kmpy.lang.pyStrSlice
 
 private val posixVariable: PyPattern = PyRegex.compile("\n    \\\$\\{\n        (?P<name>[^\\}:]*)\n        (?::-\n            (?P<default>[^\\}]*)\n        )?\n    \\}\n    ", PyRegex.VERBOSE)
 
@@ -85,13 +87,13 @@ fun parseVariables(value: String): Iterator<Atom> =
             val name: String? = match["name"]
             val default: String? = match["default"]
             if (start > cursor) {
-                yield(Literal(value = value.substring(cursor, start)))
+                yield(Literal(value = pyStrSlice(value, start = cursor, end = start)))
             }
             yield(Variable(name = checkNotNull(name), default = default))
             cursor = end
         }
-        val length: Int = value.length
+        val length: Int = pyStrLen(value)
         if (cursor < length) {
-            yield(Literal(value = value.substring(cursor, length)))
+            yield(Literal(value = pyStrSlice(value, start = cursor, end = length)))
         }
     }.iterator()

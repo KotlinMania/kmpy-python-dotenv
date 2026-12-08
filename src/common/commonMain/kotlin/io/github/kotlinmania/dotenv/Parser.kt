@@ -8,6 +8,8 @@ import io.github.kotlinmania.kmpy.lang.PyPattern
 import io.github.kotlinmania.kmpy.lang.PyRegex
 import io.github.kotlinmania.kmpy.lang.PyRegexMatch
 import io.github.kotlinmania.kmpy.lang.PyTextIO
+import io.github.kotlinmania.kmpy.lang.pyStrLen
+import io.github.kotlinmania.kmpy.lang.pyStrSlice
 
 // py name: make_regex
 // py parameter: extra_flags -> extraFlags
@@ -70,7 +72,7 @@ class Position(
     }
 
     fun advance(string: String) {
-        chars += string.length
+        chars += pyStrLen(string)
         line += PyRegex.findall(newline, string).size
     }
 
@@ -92,7 +94,7 @@ class Reader(
     var mark: Position = Position.start()
 
     // py name: has_next
-    fun hasNext(): Boolean = position.chars < string.length
+    fun hasNext(): Boolean = position.chars < pyStrLen(string)
 
     // py name: set_mark
     fun setMark() {
@@ -100,21 +102,13 @@ class Reader(
     }
 
     // py name: get_marked
-    fun getMarked(): Original = Original(string = string.substring(mark.chars, position.chars), line = mark.line)
+    fun getMarked(): Original = Original(string = pyStrSlice(string, start = mark.chars, end = position.chars), line = mark.line)
 
-    fun peek(count: Int): String =
-        string.let { strVal ->
-            val startIdx = (position.chars).coerceIn(0, strVal.length)
-            strVal.substring(startIdx, (position.chars + count).coerceIn(startIdx, strVal.length))
-        }
+    fun peek(count: Int): String = pyStrSlice(string, start = position.chars, end = position.chars + count)
 
     fun read(count: Int): String {
-        val result: String =
-            string.let { strVal ->
-                val startIdx = (position.chars).coerceIn(0, strVal.length)
-                strVal.substring(startIdx, (position.chars + count).coerceIn(startIdx, strVal.length))
-            }
-        if (result.length < count) {
+        val result: String = pyStrSlice(string, start = position.chars, end = position.chars + count)
+        if (pyStrLen(result) < count) {
             throw Error("read: End of string")
         }
         position.advance(result)
@@ -127,7 +121,7 @@ class Reader(
         if (match == null) {
             throw Error("read_regex: Pattern not found")
         }
-        position.advance(string.substring(match.start(0), match.end(0)))
+        position.advance(pyStrSlice(string, start = match.start(0), end = match.end(0)))
         return match.groups(null).filterNotNull()
     }
 }
@@ -213,7 +207,7 @@ fun parseBinding(reader: Reader): Binding {
                 throw IllegalArgumentException("Expected 1 values to unpack")
             }
             val equalSign: String = unpackEqualSign[0]
-            if (equalSign.length > 1 && reader.peek(1) == "#") {
+            if (pyStrLen(equalSign) > 1 && reader.peek(1) == "#") {
                 value = ""
             } else {
                 value = parseValue(reader)
