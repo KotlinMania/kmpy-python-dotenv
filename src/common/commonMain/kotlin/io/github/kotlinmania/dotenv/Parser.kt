@@ -89,7 +89,7 @@ open class Error(
 class Reader(
     stream: PyTextIO,
 ) {
-    var string: String = stream.read().removePrefix("﻿")
+    var string: String = stream.read().removePrefix("\uFEFF")
     var position: Position = Position.start()
     var mark: Position = Position.start()
 
@@ -128,9 +128,10 @@ class Reader(
 
 // py name: decode_escapes
 fun decodeEscapes(regex: PyPattern, string: String): String {
-    fun decodeMatch(match: PyRegexMatch): String = PyCodecs.decode(checkNotNull(match.group(0)), "unicode-escape")
+    fun decodeMatch(match: PyRegexMatch): String {
+        return PyCodecs.decode(checkNotNull(match.group(0)), "unicode-escape") // type: ignore
+    }
     return regex.sub(::decodeMatch, string)
-    // type: ignore
 }
 
 // py name: parse_key
@@ -207,6 +208,10 @@ fun parseBinding(reader: Reader): Binding {
                 throw IllegalArgumentException("Expected 1 values to unpack")
             }
             val equalSign: String = unpackEqualSign[0]
+            // If there is whitespace after `=` and the value starts with `#`,
+            // the value is empty and the rest of the line is an inline comment
+            // (e.g. `KEY= # comment`). Without whitespace (`KEY=#novalue`) the
+            // `#` is part of the unquoted value.
             if (pyStrLen(equalSign) > 1 && reader.peek(1) == "#") {
                 value = ""
             } else {
@@ -222,10 +227,6 @@ fun parseBinding(reader: Reader): Binding {
         reader.readRegex(kmRestOfLine)
         return Binding(key = null, value = null, original = reader.getMarked(), error = true)
     }
-    // If there is whitespace after `=` and the value starts with `#`,
-    // the value is empty and the rest of the line is an inline comment
-    // (e.g. `KEY= # comment`). Without whitespace (`KEY=#novalue`) the
-    // `#` is part of the unquoted value.
 }
 
 // py name: parse_stream
